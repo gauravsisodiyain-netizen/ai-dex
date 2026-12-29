@@ -1,0 +1,43 @@
+{
+  "name": "ai-dex",
+  "version": "1.0.0",
+  "description": "AI Dex — One screen for all your AIs with a cute leader mascot, real logged-in boxes on desktop, and optional AI leader API keys.",
+  "main": "electron/main.js",
+  "author": "gauravsisodiyain-netizen",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win portable",
+    "build:android": "npx cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8",
+    "@capacitor/cli": "^7.0.0"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/android": "^7.0.0"
+  },
+  "build": {
+    "appId": "com.aidex.app",
+    "productName": "AI Dex",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "www/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "AI-Dex-Windows.exe"
+    }
+  }
+}
