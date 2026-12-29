@@ -1,0 +1,9 @@
+{
+  "appId": "com.aidex.app",
+  "appName": "AI Dex",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}
