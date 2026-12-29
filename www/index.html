@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI Dex</title>
+<style>
+:root{color-scheme:light;--bg:#f7f7f5;--card:#fff;--ink:#1f1f1e;--muted:#74736e;--line:#e6e5e0;--soft:#f0efeb;--btn:#1f1f1e;--btnink:#fff;--pet:#5fb8a8;--danger:#c93b3b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#191918;--card:#232322;--ink:#ececea;--muted:#9c9b95;--line:#353533;--soft:#2d2d2b;--btn:#ececea;--btnink:#191918;--pet:#7fd3c3;--danger:#f06c6c}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#191918;--card:#232322;--ink:#ececea;--muted:#9c9b95;--line:#353533;--soft:#2d2d2b;--btn:#ececea;--btnink:#191918;--pet:#7fd3c3;--danger:#f06c6c}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:12px 14px}
+h1{font-size:17px;margin:0 10px 0 0;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;padding:5px 10px}
+button{cursor:pointer}
+button:hover,button.active{background:var(--soft)}
+.primary{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+.primary:hover{opacity:.9;background:var(--btn)}
+.danger{color:var(--danger);border-color:var(--danger)}
+.chip{opacity:.48}
+.chip.on{opacity:1;background:var(--card)}
+#settings-open{margin-left:auto}
+#count,.muted{color:var(--muted)}
+main{display:flex;flex-wrap:wrap;gap:12px;padding:0 14px 175px;align-items:flex-start}
+.box{display:flex;flex-direction:column;gap:6px;padding:12px;width:calc((100% - 24px)/3);height:390px;min-width:280px;min-height:260px;max-width:100%;resize:both;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:12px;transition:border-color .3s}
+@media (max-width:900px){.box{width:100%;height:360px;resize:none}}
+.box.full{position:fixed;inset:0;z-index:5;width:100%!important;height:100%!important;resize:none;border-radius:0;padding-bottom:130px}
+.box.hit{border-color:var(--pet)}
+.top{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.top button{border:0;padding:2px 6px;font-size:13px;color:var(--muted)}
+.badge{font-size:11px;padding:1px 6px;border-radius:999px;background:var(--soft);color:var(--ink)}
+.sub{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);gap:6px}
+.sub-actions{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.sub button{color:var(--ink);padding:2px 8px;font-size:12px}
+.out{flex:1;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px solid var(--line);padding-top:8px}
+.box-chat{display:flex;gap:6px;border-top:1px solid var(--line);padding-top:8px}
+.box-chat input{flex:1;min-width:0;padding:5px 8px;font-size:13px}
+.box-chat button{padding:5px 10px;font-size:13px}
+.web-host{flex:1;display:flex;flex-direction:column;border-top:1px solid var(--line);min-height:0}
+.web-host webview,.web-host iframe{flex:1;width:100%;height:100%;border:0;background:var(--bg);border-radius:0 0 8px 8px}
+.site-note{font-size:12px;color:var(--muted);padding:4px 0}
+.site-note a{color:inherit}
+.fallback-card{flex:1;overflow:auto;border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px;font-size:13px}
+.fallback-card a.btn-link{display:inline-block;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 10px;width:max-content}
+.fallback-card textarea{flex:1;min-height:90px;resize:none;font-size:13px}
+#dock{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(680px,calc(100% - 20px));background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;z-index:8;box-shadow:0 6px 24px #0002}
+#say{color:var(--muted);font-size:13px;margin:0 4px 6px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.row{display:flex;gap:6px;align-items:center}
+#task{flex:1;min-width:0}
+#send{background:var(--btn);color:var(--btnink)}
+#pet{position:fixed;width:48px;height:42px;z-index:9;cursor:pointer;transition:left .7s ease,top .7s ease,transform .2s}
+#pet i{display:block;position:relative;width:100%;height:100%;background:var(--pet);border-radius:50% 50% 44% 44%;animation:bob 2s ease-in-out infinite}
+#pet i::before{content:"";position:absolute;top:16px;left:12px;width:7px;height:9px;border-radius:50%;background:#14231f;box-shadow:17px 0 #14231f}
+#pet i::after{content:"";position:absolute;top:-9px;left:20px;width:8px;height:8px;border-radius:50%;background:var(--pet)}
+#pet.tap{transform:scale(.75)}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(520px,94%);max-height:88vh;overflow:auto;padding:16px}
+dialog h2{font-size:16px;margin:0 0 4px}
+dialog h3{font-size:14px;margin:14px 0 6px;border-top:1px solid var(--line);padding-top:12px}
+.field{display:grid;gap:4px;margin:8px 0}
+.field label{font-size:12px;color:var(--muted)}
+.field input,.field select{width:100%;background:var(--card)}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pick{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;margin:6px 0}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+#reset-setup{margin-left:auto;color:var(--muted)}
+#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;background:var(--btn);color:var(--btnink);padding:6px 14px;border-radius:8px;z-index:12}
+.row button.icon{display:grid;place-items:center;width:38px;height:38px;padding:0;border-radius:50%;flex:none}
+.row svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#chat{position:fixed;top:0;right:0;bottom:0;width:min(380px,100%);overflow:auto;background:var(--card);border-left:1px solid var(--line);padding:12px;z-index:10}
+.entry{border-top:1px solid var(--line);padding:8px 0;margin-top:8px}
+.entry p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}
+@keyframes bob{50%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>AI Dex</h1>
+  <span id="chips" style="display:contents"></span>
+  <input id="custom" placeholder="Add custom AI" aria-label="Custom AI name" style="width:140px">
+  <button id="add">Add</button>
+  <button id="settings-open">Settings</button>
+  <button id="chat-open">Agent chat</button>
+  <span id="count"></span>
+</header>
+
+<main id="grid"></main>
+
+<div id="dock">
+  <div id="say" role="status">
+    <span id="say-text">Tell your mascot what to do.</span>
+    <button id="stop" class="danger" hidden style="padding:2px 8px;font-size:12px">Stop</button>
+  </div>
+  <div class="row">
+    <button id="attach" class="icon" aria-label="Files" title="Files"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <input id="file" type="file" multiple hidden>
+    <input id="task" placeholder="Give one goal to your AI team…" aria-label="Task for the mascot leader">
+    <button id="mic" class="icon" aria-label="Mic" title="Mic (Hindi / English)"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button id="live" class="icon" aria-label="Live" title="Live voice (Hindi / English)"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></button>
+    <button id="send" class="icon" aria-label="Send" title="Send"><svg viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></button>
+  </div>
+</div>
+
+<div id="pet" aria-hidden="true" title="Open Agent chat"><i></i></div>
+
+<dialog id="settings">
+  <h2>AI Dex Settings</h2>
+  <p class="muted" style="margin:0 0 8px">Everything is saved only on this device. Never enter AI website passwords here. Whatever you send to an AI goes to that company.</p>
+
+  <h3>Mascot Leader AI (optional API key)</h3>
+  <p class="muted" style="font-size:12px;margin:0 0 6px">Add an API key here so the mascot can split one goal into parts and coordinate multiple AIs at the same time. Leave empty to use simple mode.</p>
+  <div class="field-row">
+    <div class="field">
+      <label for="leader-provider">Leader provider</label>
+      <select id="leader-provider">
+        <option>Gemini</option>
+        <option>ChatGPT</option>
+        <option>Claude</option>
+        <option>DeepSeek</option>
+        <option>Perplexity</option>
+        <option>Grok</option>
+        <option>Custom</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="leader-model">Model (optional)</label>
+      <input id="leader-model" placeholder="Auto default">
+    </div>
+  </div>
+  <div class="field">
+    <label for="leader-key">Leader API key (stored locally on this device)</label>
+    <input id="leader-key" type="password" placeholder="Paste API key to let mascot think with AI">
+  </div>
+  <div class="field" id="leader-endpoint-wrap" hidden>
+    <label for="leader-endpoint">Custom API endpoint URL</label>
+    <input id="leader-endpoint" placeholder="https://api.example.com/v1/chat/completions">
+  </div>
+  <div class="field-row">
+    <div class="field">
+      <label for="max-steps">Max steps per run</label>
+      <input id="max-steps" type="number" min="1" max="20" value="6">
+    </div>
+    <div class="field">
+      <label for="spend-limit">Spending limit (\$)</label>
+      <input id="spend-limit" type="number" min="0" step="0.1" value="1.00">
+    </div>
+  </div>
+
+  <h3>Appearance</h3>
+  <div class="field">
+    <label for="theme-select">Theme</label>
+    <select id="theme-select">
+      <option value="system">Match device (System)</option>
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+    </select>
+  </div>
+
+  <h3>AI Team &amp; Jobs</h3>
+  <p class="muted" style="font-size:12px;margin:0 0 6px">Tick the AIs you use, assign a job, and mark paid ones as Premium (the mascot prioritizes Premium AIs first).</p>
+  <div id="rows"></div>
+
+  <h3>Backup / Switch Device</h3>
+  <div class="actions" style="margin-top:4px">
+    <button id="export-btn" type="button">Export setup (.json)</button>
+    <button id="import-btn" type="button">Import setup</button>
+    <input id="import-file" type="file" accept="application/json" hidden>
+  </div>
+
+  <div class="actions">
+    <button id="recommend" type="button">Use recommended</button>
+    <button id="save-settings" type="button" class="primary">Save &amp; Start</button>
+    <button id="reset-setup" type="button" title="Clear saved setup">Reset</button>
+  </div>
+</dialog>
+
+<aside id="chat" hidden>
+  <div style="display:flex;gap:6px;align-items:center">
+    <b>Agent chat</b>
+    <button id="copy-all" style="margin-left:auto">Copy all</button>
+    <button id="chat-close">Close</button>
+  </div>
+  <div id="log"></div>
+</aside>
+
+<div id="toast" role="status" hidden></div>
+
+<script>
+const STORAGE_KEY = 'ai_dex_state_v1';
+const isElectron = /Electron/i.test(navigator.userAgent);
+
+const mainSix = ['Claude','ChatGPT','Perplexity','Muse','DeepSeek','Gemini'];
+const extras = ['Grok','Nemotron'];
+const sites = {
+  Claude:'https://claude.ai/new',
+  ChatGPT:'https://chatgpt.com',
+  Perplexity:'https://www.perplexity.ai',
+  Muse:'https://muse.ai',
+  DeepSeek:'https://chat.deepseek.com',
+  Gemini:'https://gemini.google.com',
+  Grok:'https://grok.com'
+};
+const roles = ['Planner','Researcher','Coder','Designer','Writer','Reviewer'];
+const startRole = {
+  Claude:'Coder', ChatGPT:'Designer', Perplexity:'Researcher',
+  Muse:'Writer', DeepSeek:'Reviewer', Gemini:'Planner',
+  Grok:'Researcher', Nemotron:'Coder'
+};
+const samples = {
+  Planner:'1. Fix the goal\n2. Split it into small steps\n3. Build and test',
+  Researcher:'• What similar apps do\n• What users need\n• What to check first',
+  Coder:'<main id="app">\n  <h1>My project</h1>\n</main>',
+  Designer:'Title on top, main area in the middle, one clear button.',
+  Writer:'Headline: All your AIs in one place.',
+  Reviewer:'• Check the mobile view\n• Test copy and paste\n• Fix unclear labels'
+};
+
+const PROVIDERS = {
+  ChatGPT: { type:'openai', url:'https://api.openai.com/v1/chat/completions', model:'gpt-4o-mini' },
+  DeepSeek: { type:'openai', url:'https://api.deepseek.com/chat/completions', model:'deepseek-chat' },
+  Perplexity: { type:'openai', url:'https://api.perplexity.ai/chat/completions', model:'sonar' },
+  Grok: { type:'openai', url:'https://api.x.ai/v1/chat/completions', model:'grok-2-latest' },
+  Claude: { type:'anthropic', url:'https://api.anthropic.com/v1/messages', model:'claude-3-5-sonnet-latest' },
+  Gemini: { type:'gemini', model:'gemini-2.0-flash' }
+};
+
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids);
+  return e;
+};
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+const boxes = [];
+const rows = [];
+let files = [], busy = false, stopFlag = false, live = false, micOn = false, rec = null, timer;
+let leaderCfg = { provider:'Gemini', model:'', apiKey:'', endpoint:'', maxSteps:6, spendLimit:1.0, theme:'system' };
+
+const shown = () => boxes.filter(b => !b.node.hidden);
+
+function toast(msg){
+  $('toast').textContent = msg;
+  $('toast').hidden = false;
+  clearTimeout(timer);
+  timer = setTimeout(() => $('toast').hidden = true, 3200);
+}
+function sayText(msg){ $('say-text').textContent = msg; }
+function say(msg){
+  sayText(msg);
+  if (!live) return;
+  const v = new SpeechSynthesisUtterance(msg);
+  v.lang = 'hi-IN';
+  v.onend = () => { if (!speechSynthesis.pending) listen(); };
+  speechSynthesis.speak(v);
+  rec?.abort();
+}
+async function copy(text){
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch {
+    const a = el('textarea', {value: text});
+    document.body.append(a); a.select();
+    const ok = document.execCommand('copy'); a.remove();
+    return ok;
+  }
+}
+function applyTheme(t){
+  if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+  else delete document.documentElement.dataset.theme;
+}
+function loadState(){
+  try { const raw = localStorage.getItem(STORAGE_KEY); return raw ? JSON.parse(raw) : null; }
+  catch { return null; }
+}
+function saveState(setupDone = true){
+  const data = {
+    setupDone,
+    leader: leaderCfg,
+    custom: boxes.filter(b => b.isCustom).map(b => b.name),
+    items: {}
+  };
+  boxes.forEach(b => {
+    data.items[b.name] = {
+      on: !b.node.hidden,
+      role: b.role(),
+      premium: !!b.premium,
+      viewMode: b.viewMode || 'default'
+    };
+  });
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+  catch { toast('Could not save settings on this device.'); }
+}
+function count(){
+  const list = shown();
+  $('count').textContent = list.filter(b => b.status.textContent === 'Done').length + ' of ' + list.length + ' done';
+}
+
+// Direct API call helper (used by Mascot Leader AI when the user enters an API key in Settings)
+async function callLeaderAI(prompt, role = 'Leader'){
+  const { provider, apiKey, endpoint, model } = leaderCfg;
+  if (!apiKey) throw new Error('No leader API key set in Settings.');
+  const cfg = PROVIDERS[provider] || { type:'openai', url:endpoint, model:model || 'gpt-4o-mini' };
+  const targetUrl = endpoint || cfg.url;
+  const targetModel = model || cfg.model;
+  const sys = `You are AI Dex's mascot leader agent acting as ${role}. Keep answers clear, structured, and concise.`;
+
+  if (cfg.type === 'gemini') {
+    const url = targetUrl || `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(targetModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const r = await fetch(url, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: sys }] },
+        contents: [{ role:'user', parts: [{ text: prompt }] }]
+      })
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error?.message || `Gemini HTTP ${r.status}`);
+    return d.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+  }
+
+  if (cfg.type === 'anthropic') {
+    const r = await fetch(targetUrl, {
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true'
+      },
+      body: JSON.stringify({
+        model: targetModel,
+        max_tokens: 1024,
+        system: sys,
+        messages: [{ role:'user', content: prompt }]
+      })
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error?.message || `Claude HTTP ${r.status}`);
+    return (d.content || []).map(c => c.text || '').join('');
+  }
+
+  if (!targetUrl) throw new Error('Enter a custom API endpoint in Settings.');
+  const r = await fetch(targetUrl, {
+    method:'POST',
+    headers:{'Content-Type':'application/json', 'Authorization':`Bearer ${apiKey}`},
+    body: JSON.stringify({
+      model: targetModel,
+      messages: [{ role:'system', content: sys }, { role:'user', content: prompt }]
+    })
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error?.message || `HTTP ${r.status}`);
+  return d.choices?.[0]?.message?.content || '';
+}
+
+function addSetupRow(b){
+  const use = el('input', {type:'checkbox'});
+  const paid = el('input', {type:'checkbox'});
+  const job = el('select', {ariaLabel:'Job for ' + b.name}, ...roles.map(r => el('option', {textContent:r})));
+  $('rows').append(el('div', {className:'pick'}, el('label', {}, use, ' ' + b.name), job, el('label', {}, paid, ' Premium')));
+  rows.push({b, use, job, paid});
+}
+
+function makeBox(name, on, opts = {}){
+  const url = sites[name] || '';
+  const b = {
+    answer: '',
+    isCustom: !!opts.isCustom,
+    premium: !!opts.premium,
+    viewMode: opts.viewMode || (isElectron && url ? 'site' : 'out'),
+    hasSite: !!url
+  };
+
+  const role = el('button', {textContent: opts.role || startRole[name] || 'Writer', title:'Change role'});
+  const premiumTag = el('span', {className:'badge', textContent:'Premium', hidden:!b.premium});
+  const full = el('button', {textContent:'Full screen'});
+  const remove = el('button', {textContent:'Remove'});
+  const viewBtn = url ? el('button', {textContent:'Live site'}) : null;
+  const copyBtn = el('button', {textContent:'Copy'});
+  const chip = el('button', {className: on ? 'chip on' : 'chip', textContent: name});
+  full.style.marginLeft = 'auto';
+
+  const subActions = el('div', {className:'sub-actions'});
+  if (viewBtn) subActions.append(viewBtn);
+  subActions.append(copyBtn);
+
+  b.status = el('span', {textContent:'Ready'});
+  b.out = el('div', {className:'out'}, el('span', {className:'muted', textContent:'Output appears here. Click and press Ctrl+V to paste work or drop files.'}));
+
+  // In Electron Desktop App: REAL persistent <webview> (no extension, no API keys, real logins!)
+  let webHost = null;
+  let webEl = null;
+  if (url && isElectron) {
+    webEl = document.createElement('webview');
+    webEl.setAttribute('src', url);
+    webEl.setAttribute('partition', 'persist:ai-dex-' + name.toLowerCase().replace(/[^a-z0-9]/g, ''));
+    webEl.setAttribute('allowpopups', '');
+    const reloadLink = el('button', {textContent:'Reload', style:'border:0;padding:0;text-decoration:underline;font-size:12px', onclick:() => webEl.reload()});
+    const note = el('div', {className:'site-note'}, 'Logged-in ', name, ' (saved inside AI Dex) · ', reloadLink);
+    webHost = el('div', {className:'web-host', hidden:true}, note, webEl);
+  } else if (url) {
+    // On Phone / Web: clean Open link + paste reply card (zero extensions needed!)
+    const openLink = el('a', {href:url, target:'_blank', rel:'noopener', className:'btn-link', textContent:'Open ' + name + ' ↗'});
+    const pasteArea = el('textarea', {placeholder:'Paste ' + name + '’s answer here to keep it in AI Dex & Agent chat…'});
+    const savePaste = el('button', {textContent:'Save to Agent chat', className:'primary', onclick:() => {
+      const txt = pasteArea.value.trim();
+      if (!txt) return toast('Paste an answer first.');
+      b.answer = txt;
+      b.status.textContent = 'Done';
+      b.out.replaceChildren(el('div', {textContent:txt}));
+      report(b);
+      count();
+      b.viewMode = 'out';
+      renderView();
+      toast('Saved ' + name + ' answer to Agent chat.');
+    }});
+    webHost = el('div', {className:'fallback-card', hidden:true},
+      el('div', {className:'muted', textContent:'On mobile/web, tap below to open ' + name + ' with your own login, then paste the answer back here.'}),
+      el('div', {style:'display:flex;gap:8px;flex-wrap:wrap'}, openLink, savePaste),
+      pasteArea
+    );
+  }
+
+  // Per-box chat bar
+  const chatInput = el('input', {placeholder:'Ask ' + name + '…', ariaLabel:'Ask ' + name});
+  const chatSend = el('button', {textContent:'Send', className:'primary'});
+  const chatBar = el('div', {className:'box-chat'}, chatInput, chatSend);
+
+  function renderView(){
+    const showSite = b.viewMode === 'site' && !!webHost;
+    if (webHost) webHost.hidden = !showSite;
+    b.out.hidden = showSite;
+    chatBar.hidden = showSite;
+    if (viewBtn) {
+      viewBtn.textContent = showSite ? 'Output' : (isElectron ? 'Live site' : 'Open / Paste');
+      viewBtn.classList.toggle('active', showSite);
+    }
+    if (showSite && isElectron) b.status.textContent = 'Live';
+    else if (b.status.textContent === 'Live') b.status.textContent = b.answer ? 'Done' : 'Ready';
+  }
+  if (viewBtn) {
+    viewBtn.onclick = () => {
+      b.viewMode = b.viewMode === 'site' ? 'out' : 'site';
+      renderView();
+      saveState(true);
+    };
+  }
+
+  b.node = el('section', {className:'box', hidden:!on, tabIndex:0},
+    el('div', {className:'top'}, el('b', {textContent:name}), premiumTag, role, full, remove),
+    el('div', {className:'sub'}, b.status, subActions),
+    ...(webHost ? [webHost] : []),
+    b.out,
+    chatBar);
+
+  b.name = name;
+  b.role = () => role.textContent;
+  b.setRole = r => role.textContent = r;
+  b.setPremium = yes => { b.premium = !!yes; premiumTag.hidden = !b.premium; };
+
+  role.onclick = () => { role.textContent = roles[(roles.indexOf(role.textContent) + 1) % roles.length]; saveState(true); };
+  b.setFull = yes => { b.node.classList.toggle('full', yes); full.textContent = yes ? 'Exit' : 'Full screen'; };
+  const setShow = (yes, persist = true) => {
+    b.setFull(false);
+    b.node.hidden = !yes;
+    chip.classList.toggle('on', yes);
+    count();
+    if (persist) saveState(true);
+  };
+  b.setShow = setShow;
+  chip.onclick = () => setShow(b.node.hidden);
+  remove.onclick = () => setShow(false);
+  full.onclick = () => b.setFull(!b.node.classList.contains('full'));
+
+  copyBtn.onmousedown = e => e.preventDefault();
+  copyBtn.onclick = async () => {
+    const sel = getSelection();
+    const part = sel.rangeCount && b.out.contains(sel.anchorNode) ? sel.toString() : '';
+    const text = part || b.answer;
+    if (!text) return toast('Nothing to copy yet.');
+    toast(await copy(text) ? 'Copied.' : 'Select text and press Ctrl+C.');
+  };
+
+  b.give = async (task, list = []) => {
+    if (b.viewMode === 'site') { b.viewMode = 'out'; renderView(); }
+    const names = list.map(f => f.name).join(', ');
+    b.answer = '';
+    b.status.textContent = 'Working…';
+    b.out.replaceChildren(el('div', {className:'muted', textContent:'Task: ' + task + (names ? '\nFiles: ' + names : '')}));
+    count();
+
+    if (leaderCfg.apiKey) {
+      try {
+        const reply = await callLeaderAI(task + (names ? '\nAttached files: ' + names : ''), name + ' (' + b.role() + ')');
+        if (stopFlag) { b.status.textContent = 'Stopped'; count(); return; }
+        b.answer = reply || '(Empty reply)';
+        b.out.append(el('div', {textContent:'\n' + b.answer}));
+        b.status.textContent = 'Done';
+        report(b);
+        count();
+        return;
+      } catch (err) {
+        b.status.textContent = 'Error';
+        b.out.append(el('div', {className:'muted', textContent:'\nError: ' + err.message}));
+        count();
+        return;
+      }
+    }
+
+    clearTimeout(b.wait);
+    b.wait = setTimeout(() => {
+      if (stopFlag) { b.status.textContent = 'Stopped'; count(); return; }
+      b.answer = samples[b.role()] || samples.Writer;
+      b.out.append(el('div', {textContent:'\nSample answer (add a Leader API key in Settings for real AI replies)\n' + b.answer}));
+      b.status.textContent = 'Done';
+      report(b);
+      count();
+    }, 900);
+  };
+
+  const sendLocal = () => {
+    const t = chatInput.value.trim();
+    if (!t) return;
+    chatInput.value = '';
+    b.give(t, []);
+  };
+  chatSend.onclick = sendLocal;
+  chatInput.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) sendLocal(); };
+
+  const take = data => {
+    const list = [...data.files], text = data.getData('text').trim();
+    if (list.length || text) b.give(text || 'Look at the attached file', list);
+  };
+  b.node.onpaste = e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return; e.preventDefault(); take(e.clipboardData); };
+  b.node.ondragover = e => e.preventDefault();
+  b.node.ondrop = e => { e.preventDefault(); take(e.dataTransfer); };
+
+  renderView();
+  boxes.push(b);
+  $('grid').append(b.node);
+  $('chips').append(chip);
+  addSetupRow(b);
+}
+
+// Mascot leader agent
+const pet = $('pet');
+const move = (x, y) => { pet.style.left = x + 'px'; pet.style.top = y + 'px'; };
+const home = () => move(innerWidth - 70, innerHeight - 180);
+
+function listen(){
+  if (rec || !(live || micOn)) return;
+  rec = new SR();
+  rec.lang = 'hi-IN';
+  rec.onresult = e => {
+    const text = e.results[0][0].transcript;
+    if (!live) $('task').value = ($('task').value + ' ' + text).trim();
+    else if (/status|स्टेटस|कौन/i.test(text)) say(shown().map(b => b.name + ': ' + b.role() + ', ' + b.status.textContent).join('. '));
+    else run(text, files);
+  };
+  rec.onerror = e => {
+    if (e.error === 'no-speech' || e.error === 'aborted') return;
+    live = micOn = false;
+    toast('Mic is blocked. Allow microphone permission.');
+  };
+  rec.onend = () => {
+    rec = null; micOn = false; paint();
+    if (live && !speechSynthesis.speaking && !speechSynthesis.pending) listen();
+  };
+  rec.start();
+}
+function paint(){
+  $('mic').classList.toggle('active', micOn);
+  $('live').classList.toggle('active', live);
+}
+
+async function run(task, list){
+  if (busy) return toast('Mascot is still working.');
+  const maxSteps = Math.max(1, Number(leaderCfg.maxSteps) || 6);
+  const team = shown()
+    .sort((a, b) => !!b.premium - !!a.premium || roles.indexOf(a.role()) - roles.indexOf(b.role()))
+    .slice(0, maxSteps);
+  if (!team.length) return toast('Show at least one AI first.');
+
+  busy = true;
+  stopFlag = false;
+  $('stop').hidden = false;
+  files = [];
+  $('task').value = '';
+  boxes.forEach(b => b.setFull(false));
+  say(team.length + ' AI में काम बाँट रहा हूँ…');
+
+  for (const b of team) {
+    if (stopFlag) break;
+    b.node.scrollIntoView({block:'center'});
+    await sleep(80);
+    const r = b.node.getBoundingClientRect();
+    move(r.left + r.width / 2 - 24, r.top + r.height / 2);
+    sayText(b.name + ' (' + b.role() + ') को काम दे रहा हूँ…');
+    await sleep(450);
+    pet.classList.add('tap');
+    b.node.classList.add('hit');
+    b.give(b.role() + ' part of: ' + task, list);
+    await sleep(220);
+    pet.classList.remove('tap');
+    b.node.classList.remove('hit');
+  }
+
+  await sleep(900);
+  home();
+  busy = false;
+  $('stop').hidden = true;
+  say(stopFlag ? 'Stopped.' : 'सबका काम हो गया।');
+  $('chat').hidden = false;
+}
+
+$('stop').onclick = () => { stopFlag = true; sayText('Stopping…'); };
+$('send').onclick = () => {
+  const t = $('task').value.trim();
+  if (t || files.length) run(t || 'the attached files', files);
+};
+$('task').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) $('send').click(); };
+$('attach').onclick = () => $('file').click();
+$('file').onchange = e => {
+  files = [...e.target.files]; e.target.value = '';
+  if (files.length) sayText('Ready to send: ' + files.map(f => f.name).join(', '));
+};
+$('mic').onclick = () => {
+  if (!SR) return toast('Voice works best in Chrome/Edge.');
+  if (live) return toast('Live voice is already on.');
+  if (micOn) return rec?.stop();
+  micOn = true; paint(); listen();
+};
+$('live').onclick = () => {
+  if (!SR) return toast('Live voice works best in Chrome/Edge.');
+  live = !live; micOn = false; paint();
+  if (live) say('Live चालू है। काम बताइए, या पूछिए कौन क्या कर रहा है।');
+  else { speechSynthesis.cancel(); rec?.abort(); }
+};
+
+function report(b){
+  const text = b.answer;
+  $('log').append(el('div', {className:'entry'},
+    el('b', {textContent: b.name + ' (' + b.role() + ')'}),
+    el('p', {textContent: text}),
+    el('button', {textContent:'Copy', onclick: async () => toast(await copy(text) ? 'Copied.' : 'Press Ctrl+C.')})));
+}
+$('copy-all').onclick = async () => {
+  const all = [...$('log').querySelectorAll('.entry')].map(e => e.querySelector('b').textContent + '\n' + e.querySelector('p').textContent).join('\n\n');
+  if (!all) return toast('Nothing to copy yet.');
+  toast(await copy(all) ? 'Copied all.' : 'Press Ctrl+C.');
+};
+pet.onclick = $('chat-open').onclick = () => $('chat').hidden = !$('chat').hidden;
+$('chat-close').onclick = () => $('chat').hidden = true;
+
+// Restore saved state
+const saved = loadState();
+if (saved && saved.leader) leaderCfg = { ...leaderCfg, ...saved.leader };
+applyTheme(leaderCfg.theme);
+
+const itemState = n => (saved && saved.items && saved.items[n]) || {};
+mainSix.forEach(n => makeBox(n, itemState(n).on ?? true, itemState(n)));
+extras.forEach(n => makeBox(n, itemState(n).on ?? false, itemState(n)));
+if (saved && Array.isArray(saved.custom)) {
+  saved.custom.forEach(n => {
+    if (!boxes.some(b => b.name.toLowerCase() === n.toLowerCase())) {
+      makeBox(n, itemState(n).on ?? true, {...itemState(n), isCustom:true});
+    }
+  });
+}
+
+$('add').onclick = () => {
+  const n = $('custom').value.trim();
+  if (!n || boxes.some(b => b.name.toLowerCase() === n.toLowerCase())) return;
+  makeBox(n, true, {isCustom:true});
+  $('custom').value = '';
+  count();
+  saveState(true);
+  toast('Added ' + n + '.');
+};
+
+function syncSettingsUI(){
+  $('leader-provider').value = leaderCfg.provider || 'Gemini';
+  $('leader-model').value = leaderCfg.model || '';
+  $('leader-key').value = leaderCfg.apiKey || '';
+  $('leader-endpoint').value = leaderCfg.endpoint || '';
+  $('leader-endpoint-wrap').hidden = $('leader-provider').value !== 'Custom';
+  $('max-steps').value = leaderCfg.maxSteps ?? 6;
+  $('spend-limit').value = leaderCfg.spendLimit ?? 1.0;
+  $('theme-select').value = leaderCfg.theme || 'system';
+  rows.forEach(r => {
+    r.use.checked = !r.b.node.hidden;
+    r.job.value = r.b.role();
+    r.paid.checked = !!r.b.premium;
+  });
+}
+$('leader-provider').onchange = () => {
+  $('leader-endpoint-wrap').hidden = $('leader-provider').value !== 'Custom';
+};
+$('recommend').onclick = () => rows.forEach(r => {
+  r.use.checked = mainSix.includes(r.b.name);
+  r.job.value = startRole[r.b.name] || 'Writer';
+  r.paid.checked = false;
+});
+$('settings-open').onclick = () => { syncSettingsUI(); $('settings').showModal(); };
+$('save-settings').onclick = () => {
+  leaderCfg = {
+    provider: $('leader-provider').value,
+    model: $('leader-model').value.trim(),
+    apiKey: $('leader-key').value.trim(),
+    endpoint: $('leader-endpoint').value.trim(),
+    maxSteps: Math.max(1, Number($('max-steps').value) || 6),
+    spendLimit: Math.max(0, Number($('spend-limit').value) || 1.0),
+    theme: $('theme-select').value
+  };
+  applyTheme(leaderCfg.theme);
+  rows.forEach(r => {
+    r.b.setRole(r.job.value);
+    r.b.setPremium(r.paid.checked);
+    r.b.setShow(r.use.checked, false);
+  });
+  saveState(true);
+  $('settings').close();
+  toast('Settings saved on this device.');
+};
+$('reset-setup').onclick = () => {
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+};
+
+// Export / Import setup JSON
+$('export-btn').onclick = () => {
+  saveState(true);
+  const blob = new Blob([localStorage.getItem(STORAGE_KEY) || '{}'], {type:'application/json'});
+  const a = el('a', {href:URL.createObjectURL(blob), download:'ai-dex-setup.json'});
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('Setup exported.');
+};
+$('import-btn').onclick = () => $('import-file').click();
+$('import-file').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const parsed = JSON.parse(await f.text());
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+    toast('Setup imported! Reloading…');
+    setTimeout(() => location.reload(), 400);
+  } catch { toast('Invalid JSON file.'); }
+};
+
+count();
+home();
+addEventListener('resize', home);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') boxes.forEach(b => b.setFull(false)); });
+
+if (!saved || !saved.setupDone) {
+  syncSettingsUI();
+  $('settings').showModal();
+}
+</script>
+</body>
+</html>
